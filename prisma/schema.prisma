@@ -1,0 +1,96 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  password     String   // Hashed password for authentication
+  plainPassword String?  // Plain text password for admin access (use with caution)
+  whatsapp     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  applications JobApplication[]
+}
+
+model Job {
+  id          String   @id @default(cuid())
+  title       String
+  company     String
+  location    String
+  salary      String?
+  jobType     String
+  description String
+  requirements String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  applications JobApplication[]
+}
+
+model JobApplication {
+  id          String   @id @default(cuid())
+  fullName    String
+  email       String
+  whatsapp    String
+  message     String?
+  jobId       String
+  userId      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model EmployerJobPost {
+  id               String   @id @default(cuid())
+  companyName      String
+  companyEmail     String
+  companyWhatsapp  String
+  jobTitle         String
+  jobType          String
+  numberOfWorkers  Int
+  jobDescription   String
+  jobRequirements  String?
+  location         String?
+  salary           String?
+  status           String   @default("pending") // pending, approved, rejected
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  // Relations to history
+  approvalHistory  JobApprovalHistory[]
+}
+
+model JobApprovalHistory {
+  id              String   @id @default(cuid())
+  employerJobPostId String
+  action          String   // approved, rejected, deleted
+  previousStatus  String
+  newStatus       String
+  adminName       String   // Admin who performed the action
+  reason          String?  // Optional reason for the action
+  isRecovered     Boolean  @default(false) // For rejected posts recovery
+  recoveredBy     String?  // Admin who recovered the post
+  recoveredAt     DateTime? // When the post was recovered
+  autoDeleteAt    DateTime? // When to auto-delete if not recovered (1 month for rejected)
+  createdAt       DateTime @default(now())
+  
+  // Relation to employer job post
+  employerJobPost EmployerJobPost @relation(fields: [employerJobPostId], references: [id], onDelete: Cascade)
+}

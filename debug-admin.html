@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Admin Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { margin: 5px; padding: 10px; cursor: pointer; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .success { background-color: #d4edda; }
+        .error { background-color: #f8d7da; }
+    </style>
+</head>
+<body>
+    <h1>Admin Dashboard Debug</h1>
+    
+    <h2>Test Approve/Reject Functionality</h2>
+    
+    <button onclick="testApprove()">Test Approve Job</button>
+    <button onclick="testReject()">Test Reject Job</button>
+    <button onclick="checkJobStatus()">Check Job Status</button>
+    
+    <div id="results"></div>
+
+    <script>
+        const testJobId = 'cmgxkwbdi0000oy6iuovvo7os';
+        const adminToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc0FkbWluIjp0cnVlLCJ1c2VybmFtZSI6IllvdUJUZWNoIiwiaWF0IjoxNzYwODcwNjEwLCJleHAiOjE3NjA5NTcwMTB9.4dnkMfLgNuGGBpzB5rXY_lq_P5g3Jl_zYujjX3fAeuE';
+        
+        function addResult(message, isSuccess = true) {
+            const resultsDiv = document.getElementById('results');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `result ${isSuccess ? 'success' : 'error'}`;
+            resultDiv.innerHTML = `<strong>${new Date().toLocaleTimeString()}:</strong> ${message}`;
+            resultsDiv.appendChild(resultDiv);
+        }
+        
+        async function testApprove() {
+            addResult('Testing approve endpoint...');
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/admin/employer-jobs', {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        postId: testJobId,
+                        status: 'approved'
+                    }),
+                });
+                
+                addResult(`Response status: ${response.status}, OK: ${response.ok}`);
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    addResult(`Success! Response: ${JSON.stringify(result, null, 2)}`, true);
+                } else {
+                    const error = await response.json();
+                    addResult(`Error response: ${JSON.stringify(error, null, 2)}`, false);
+                }
+                
+            } catch (error) {
+                addResult(`Network error: ${error.message}`, false);
+            }
+        }
+        
+        async function testReject() {
+            addResult('Testing reject endpoint...');
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/admin/employer-jobs', {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        postId: testJobId,
+                        status: 'rejected'
+                    }),
+                });
+                
+                addResult(`Response status: ${response.status}, OK: ${response.ok}`);
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    addResult(`Success! Response: ${JSON.stringify(result, null, 2)}`, true);
+                } else {
+                    const error = await response.json();
+                    addResult(`Error response: ${JSON.stringify(error, null, 2)}`, false);
+                }
+                
+            } catch (error) {
+                addResult(`Network error: ${error.message}`, false);
+            }
+        }
+        
+        async function checkJobStatus() {
+            addResult('Checking current job status...');
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/admin/employer-jobs', {
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                    },
+                });
+                
+                if (response.ok) {
+                    const jobs = await response.json();
+                    const testJob = jobs.find(job => job.id === testJobId);
+                    addResult(`Current job status: ${testJob ? testJob.status : 'Job not found'}`);
+                } else {
+                    addResult('Failed to fetch jobs', false);
+                }
+                
+            } catch (error) {
+                addResult(`Network error: ${error.message}`, false);
+            }
+        }
+    </script>
+</body>
+</html>

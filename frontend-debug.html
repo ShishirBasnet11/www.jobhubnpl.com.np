@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Frontend Debug Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { margin: 5px; padding: 10px; cursor: pointer; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .success { background-color: #d4edda; }
+        .error { background-color: #f8d7da; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Frontend Debug Test</h1>
+    
+    <h2>Test Request Body Format</h2>
+    
+    <button onclick="testRequestBodyFormat()">Test Request Body</button>
+    <button onclick="testWithRealJobId()">Test with Real Job ID</button>
+    
+    <div id="results"></div>
+
+    <script>
+        const adminToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc0FkbWluIjp0cnVlLCJ1c2VybmFtZSI6IllvdUJUZWNoIiwiaWF0IjoxNzYwODcwNjEwLCJleHAiOjE3NjA5NTcwMTB9.4dnkMfLgNuGGBpzB5rXY_lq_P5g3Jl_zYujjX3fAeuE';
+        
+        function addResult(message, isSuccess = true, details = null) {
+            const resultsDiv = document.getElementById('results');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `result ${isSuccess ? 'success' : 'error'}`;
+            
+            let content = `<strong>${new Date().toLocaleTimeString()}:</strong> ${message}`;
+            if (details) {
+                content += `<pre>${JSON.stringify(details, null, 2)}</pre>`;
+            }
+            
+            resultDiv.innerHTML = content;
+            resultsDiv.appendChild(resultDiv);
+        }
+        
+        async function testRequestBodyFormat() {
+            const testPostId = 'test-post-id-123';
+            
+            // Test the exact format the frontend should be sending
+            const requestBody = {
+                postId: testPostId,
+                status: 'approved'
+            };
+            
+            addResult('Testing request body format...', true, requestBody);
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/admin/employer-jobs', {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody),
+                });
+                
+                addResult(`Response status: ${response.status}`, response.ok);
+                
+                const result = await response.json();
+                addResult('Response received:', response.ok, result);
+                
+            } catch (error) {
+                addResult(`Network error: ${error.message}`, false);
+            }
+        }
+        
+        async function testWithRealJobId() {
+            // First create a real job
+            addResult('Creating a real test job...');
+            
+            try {
+                const createResponse = await fetch('http://localhost:3000/api/employer-jobs', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        companyName: 'Frontend Test Company',
+                        companyEmail: 'frontend@test.com',
+                        companyWhatsapp: '+1234567890',
+                        jobTitle: 'Frontend Test Job',
+                        jobType: 'Full-time',
+                        numberOfWorkers: '1',
+                        jobDescription: 'Frontend test description.',
+                        jobRequirements: 'Frontend test requirements.',
+                        location: 'Test Location',
+                        salary: 'Test Salary'
+                    }),
+                });
+                
+                if (createResponse.ok) {
+                    const newJob = await createResponse.json();
+                    addResult(`Created job with ID: ${newJob.id}`, true, { id: newJob.id, title: newJob.jobTitle });
+                    
+                    // Now test approval with the real ID
+                    const requestBody = {
+                        postId: newJob.id,
+                        status: 'approved'
+                    };
+                    
+                    addResult('Testing approval with real job ID...', true, requestBody);
+                    
+                    const approveResponse = await fetch('http://localhost:3000/api/admin/employer-jobs', {
+                        method: 'PATCH',
+                        headers: {
+                            'Authorization': `Bearer ${adminToken}`,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(requestBody),
+                    });
+                    
+                    addResult(`Approval response status: ${approveResponse.status}`, approveResponse.ok);
+                    
+                    const approveResult = await approveResponse.json();
+                    addResult('Approval response:', approveResponse.ok, approveResult);
+                    
+                } else {
+                    const createError = await createResponse.json();
+                    addResult('Failed to create test job', false, createError);
+                }
+                
+            } catch (error) {
+                addResult(`Error: ${error.message}`, false);
+            }
+        }
+    </script>
+</body>
+</html>
